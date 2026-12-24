@@ -22,8 +22,14 @@ jobs:
           set -e
           mkdir -p extracted out
           unzip -q -o KA-Browser-Upload.zip -d extracted
-          found=$(find extracted -name settings.gradle -print -quit)
+          for i in 1 2 3; do
+            found=$(find extracted -name settings.gradle -print -quit)
+            if [ -n "$found" ]; then break; fi
+            find extracted -iname '*.zip' -exec sh -c 'unzip -q -o "$1" -d "$1.d" && rm "$1"' _ {} \;
+          done
           if [ -z "$found" ]; then
+            echo "Содержимое архива:"
+            find extracted | head -80
             echo "::error::В ZIP нет settings.gradle"
             exit 1
           fi
