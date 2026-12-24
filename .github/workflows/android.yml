@@ -1,0 +1,36 @@
+name: Build KA Browser APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unzip and build APK
+        shell: bash
+        run: |
+          set -e
+          mkdir -p extracted out
+          unzip -q -o KA-Browser-Upload.zip -d extracted
+          found=$(find extracted -name settings.gradle -print -quit)
+          if [ -z "$found" ]; then
+            echo "::error::В ZIP нет settings.gradle"
+            exit 1
+          fi
+          project=$(dirname "$found")
+          (cd "$project" && gradle assembleDebug)
+          cp "$project/app/build/outputs/apk/debug/app-debug.apk" out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KA-Browser-APK
+          path: out/app-debug.apk
